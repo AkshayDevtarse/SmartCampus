@@ -7,7 +7,11 @@ if (!isLoggedIn()) {
     redirect('../login.php');
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int)$_SESSION['user_id'];
+
+function e($value) {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
 $stmt = $pdo->prepare("SELECT b.*, i.name as item_name, i.type as item_type 
                        FROM bookings b 
                        JOIN items i ON b.item_id = i.id 
@@ -85,18 +89,18 @@ $bookings = $stmt->fetchAll();
                                             <div class="icon-box bg-light mb-0 me-3" style="width: 36px; height: 36px; border-radius: 8px; color: var(--primary-color);">
                                                 <i class="bi <?php echo $b['item_type'] === 'lab' ? 'bi-building' : 'bi-tools'; ?>"></i>
                                             </div>
-                                            <span class="fw-semibold text-dark"><?php echo $b['item_name']; ?></span>
+                                            <span class="fw-semibold text-dark"><?= e($b['item_name'] ?? 'Resource unavailable') ?></span>
                                         </div>
                                     </td>
-                                    <td class="py-3"><span class="badge bg-light text-dark border"><?php echo ucfirst($b['item_type']); ?></span></td>
-                                    <td class="py-3 text-muted small"><?php echo $b['booking_date']; ?></td>
-                                    <td class="py-3 text-muted small"><?php echo $b['start_time']; ?> - <?php echo $b['end_time']; ?></td>
+                                    <td class="py-3"><span class="badge bg-light text-dark border"><?= e(ucfirst($b['item_type'] ?? 'Unknown')) ?></span></td>
+                                    <td class="py-3 text-muted small"><?= e($b['booking_date']) ?></td>
+                                    <td class="py-3 text-muted small"><?= e($b['start_time']) ?> - <?= e($b['end_time']) ?></td>
                                     <td class="py-3">
-                                        <span class="status-<?php echo $b['status']; ?> small fw-bold" style="text-transform: capitalize;">
+                                        <span class="status-<?= e($b['status']) ?> small fw-bold" style="text-transform: capitalize;">
                                             <?php echo $b['status']; ?>
                                         </span>
                                     </td>
-                                    <td class="px-4 py-3"><small class="text-muted"><?php echo $b['admin_remark'] ?: '-'; ?></small></td>
+                                    <td class="px-4 py-3"><small class="text-muted"><?= e($b['admin_remark'] ?: '-') ?></small></td>
                                 </tr>
                             <?php endforeach; ?>
                             <?php if (empty($bookings)): ?>
