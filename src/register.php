@@ -10,22 +10,38 @@ if (isLoggedIn()) {
 $error = '';
 $success = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = cleanInput($_POST['username']);
-    $email = cleanInput($_POST['email']);
-    $password = $_POST['password'];
-    $full_name = cleanInput($_POST['full_name']);
-    $role = cleanInput($_POST['role']);
+if (empty($_SESSION['register_csrf'])) {
+    $_SESSION['register_csrf'] = bin2hex(random_bytes(32));
+}
 
-    if (empty($username) || empty($email) || empty($password) || empty($full_name) || empty($role)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $password = $_POST['password'] ?? '';
+    $full_name = trim($_POST['full_name'] ?? '');
+    $role = $_POST['role'] ?? '';
+    $csrf = $_POST['csrf_token'] ?? '';
+
+    if (!hash_equals($_SESSION['register_csrf'], $csrf)) {
+        $error = "Invalid request. Please refresh the page and try again.";
+    } elseif ($username === '' || $email === '' || $password === '' || $full_name === '') {
         $error = "All fields are required.";
+    } elseif (!in_array($role, ['student', 'lecturer'], true)) {
+        $error = "Please select a valid account role.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = "Please enter a valid email address.";
+    } elseif (strlen($username) > 50 || strlen($email) > 100 || strlen($full_name) > 100) {
+        $error = "One or more fields exceed the allowed length.";
+    } elseif (strlen($password) < 8 || strlen($password) > 72) {
+        $error = "Password must contain between 8 and 72 characters.";
     } else {
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-        
+
         try {
             $stmt = $pdo->prepare("INSERT INTO users (username, password, email, full_name, role) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([$username, $hashed_password, $email, $full_name, $role]);
-            $success = "Registration successful! You can now <a href='../login.php'>login</a>.";
+            $success = "Registration successful! You can now sign in.";
+            $_SESSION['register_csrf'] = bin2hex(random_bytes(32));
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {
                 $error = "Username or Email already exists.";
@@ -57,14 +73,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 
                 <?php if ($error): ?>
-                    <div class="alert alert-danger border-0 shadow-sm animate-fade-up" style="border-radius: 12px;"><?php echo $error; ?></div>
+                    <div class="alert alert-danger border-0 shadow-sm animate-fade-up" style="border-radius: 12px;"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
                 <?php endif; ?>
                 
                 <?php if ($success): ?>
-                    <div class="alert alert-success border-0 shadow-sm animate-fade-up" style="border-radius: 12px;"><?php echo $success; ?></div>
+                    <div class="alert alert-success border-0 shadow-sm animate-fade-up" style="border-radius: 12px;"><?php if ($success): ?><?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?> <a href="../login.php">Sign in</a><?php endif; ?></div>
                 <?php endif; ?>
 
                 <form method="POST" class="animate-fade-up" style="animation-delay: 0.1s;">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['register_csrf'], ENT_QUOTES, 'UTF-8') ?>">
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold small">Full Name</label>
