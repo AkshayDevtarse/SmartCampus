@@ -441,15 +441,17 @@ body {
     <a href="items.php" class="side-link">
         <i class="bi bi-building"></i> Campus Resources
     </a>
-    <a href="availability.php" class="nav-item-modern">
-    <i class="bi bi-calendar-check"></i> Availability
-</a>
-<a href="maintenance.php" class="nav-item-modern">
-    <i class="bi bi-tools"></i> Maintenance
-</a>
-<a href="reports.php" class="nav-item-modern">
-    <i class="bi bi-bar-chart-line"></i> Reports
-</a>
+    <?php if ($role === 'admin'): ?>
+    <a href="availability.php" class="side-link">
+        <i class="bi bi-calendar-check"></i> Availability
+    </a>
+    <a href="maintenance.php" class="side-link">
+        <i class="bi bi-tools"></i> Maintenance
+    </a>
+    <a href="reports.php" class="side-link">
+        <i class="bi bi-bar-chart-line"></i> Reports
+    </a>
+    <?php endif; ?>
     <?php if ($role === 'admin'): ?>
 <a href="users.php" class="side-link">
     <i class="bi bi-people-fill"></i> Users Management
