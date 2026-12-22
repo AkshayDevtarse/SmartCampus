@@ -46,3 +46,22 @@ INSERT INTO items (name, type, description, status) VALUES
 ('Physics Lab', 'lab', 'Equipped for electronics and mechanics experiments.', 'available'),
 ('Projector Sony VPL', 'equipment', 'Portable projector for presentations.', 'available'),
 ('Digital Oscilloscope', 'equipment', 'Rigol DS1054Z 50MHz Digital Oscilloscope.', 'available');
+
+-- Resource maintenance history used by src/maintenance.php
+CREATE TABLE IF NOT EXISTS resource_maintenance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    item_id INT NOT NULL,
+    admin_id INT NOT NULL,
+    description TEXT NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE DEFAULT NULL,
+    status ENUM('ongoing', 'completed') NOT NULL DEFAULT 'ongoing',
+    completed_at DATETIME DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_maintenance_item_status (item_id, status),
+    INDEX idx_maintenance_dates (start_date, end_date),
+    CONSTRAINT fk_maintenance_item
+        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_maintenance_admin
+        FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE RESTRICT
+);
