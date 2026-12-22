@@ -33,15 +33,15 @@ $params = [$from, $to];
 $statsStmt = $pdo->prepare("
     SELECT
         COUNT(*) AS total,
-        SUM(status = 'approved') AS approved,
-        SUM(status = 'pending') AS pending,
-        SUM(status = 'rejected') AS rejected,
-        SUM(status = 'cancelled') AS cancelled
+        COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
+        COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+        COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected,
+        COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled
     FROM bookings
     WHERE booking_date BETWEEN ? AND ?
 ");
 $statsStmt->execute($params);
-$stats = $statsStmt->fetch();
+$stats = $statsStmt->fetch() ?: ['total' => 0, 'approved' => 0, 'pending' => 0, 'rejected' => 0, 'cancelled' => 0];
 
 $totalUsers = (int)$pdo->query(
     "SELECT COUNT(*) FROM users WHERE role = 'student'"
@@ -59,9 +59,9 @@ $resourceStmt = $pdo->prepare("
         i.type,
         i.status AS resource_status,
         COUNT(b.id) AS total_bookings,
-        SUM(b.status = 'approved') AS approved_bookings,
-        SUM(b.status = 'pending') AS pending_bookings,
-        SUM(b.status = 'rejected') AS rejected_bookings
+        COALESCE(SUM(CASE WHEN b.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_bookings,
+        COALESCE(SUM(CASE WHEN b.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_bookings,
+        COALESCE(SUM(CASE WHEN b.status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected_bookings
     FROM items i
     LEFT JOIN bookings b
         ON b.item_id = i.id
@@ -79,8 +79,8 @@ $studentStmt = $pdo->prepare("
         u.full_name,
         u.username,
         COUNT(b.id) AS total_bookings,
-        SUM(b.status = 'approved') AS approved_bookings,
-        SUM(b.status = 'pending') AS pending_bookings
+        COALESCE(SUM(CASE WHEN b.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_bookings,
+        COALESCE(SUM(CASE WHEN b.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_bookings
     FROM users u
     LEFT JOIN bookings b
         ON b.user_id = u.id
@@ -106,8 +106,8 @@ $bookingStmt = $pdo->prepare("
         i.name AS item_name,
         i.type AS item_type
     FROM bookings b
-    JOIN users u ON b.user_id = u.id
-    JOIN items i ON b.item_id = i.id
+    LEFT JOIN users u ON b.user_id = u.id
+    LEFT JOIN items i ON b.item_id = i.id
     WHERE b.booking_date BETWEEN ? AND ?
     ORDER BY b.booking_date DESC, b.start_time DESC
 ");
@@ -489,8 +489,8 @@ body {
 
                     <tr>
                         <td><?= (int)$booking['id'] ?></td>
-                        <td><?= e($booking['full_name']) ?></td>
-                        <td><?= e($booking['item_name']) ?></td>
+                        <td><?= e($booking['full_name'] ?? 'Unknown') ?></td>
+                        <td><?= e($booking['item_name'] ?? 'Resource unavailable') ?></td>
                         <td><?= e($booking['booking_date']) ?></td>
                         <td><?= e($booking['start_time']) ?></td>
                         <td><?= e($booking['end_time']) ?></td>
