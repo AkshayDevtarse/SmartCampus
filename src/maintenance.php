@@ -129,11 +129,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $endDate !== '' ? $endDate : null
                 ]);
 
-                // Update resource status
-                $update = $pdo->prepare("
-                    UPDATE items SET status = 'maintenance' WHERE id = ?
-                ");
-                $update->execute([$itemId]);
+                // Mark the resource under maintenance only when the schedule has started.
+                if ($startDate <= date('Y-m-d')) {
+                    $update = $pdo->prepare("
+                        UPDATE items SET status = 'maintenance' WHERE id = ?
+                    ");
+                    $update->execute([$itemId]);
+                }
 
                 $pdo->commit();
 
@@ -172,23 +174,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ");
                 $complete->execute([$recordId]);
 
-                // Check whether another ongoing maintenance exists
-                $check = $pdo->prepare("
+                // Keep the resource under maintenance only if another schedule is active today.
+                $activeMaintenance = $pdo->prepare("
                     SELECT COUNT(*)
                     FROM resource_maintenance
                     WHERE item_id = ?
                     AND status = 'ongoing'
+                    AND start_date <= CURDATE()
+                    AND (end_date IS NULL OR end_date >= CURDATE())
                 ");
-                $check->execute([$record['item_id']]);
+                $activeMaintenance->execute([$record['item_id']]);
 
-                if ((int)$check->fetchColumn() === 0) {
-                    $updateItem = $pdo->prepare("
-                        UPDATE items
-                        SET status = 'available'
-                        WHERE id = ? AND status = 'maintenance'
-                    ");
-                    $updateItem->execute([$record['item_id']]);
-                }
+                $nextStatus = (int)$activeMaintenance->fetchColumn() > 0
+                    ? 'maintenance'
+                    : 'available';
+
+                $updateItem = $pdo->prepare("
+                    UPDATE items
+                    SET status = ?
+                    WHERE id = ? AND status = 'maintenance'
+                ");
+                $updateItem->execute([$nextStatus, $record['item_id']]);
 
                 $pdo->commit();
 
