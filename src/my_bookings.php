@@ -119,7 +119,7 @@ $statusClasses = [
         </div>
         <nav class="flex-grow-1">
             <a href="dashboard.php" class="nav-item-modern"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-            <a href="items.php" class="nav-item-modern"><i class="bi bi-box-seam"></i> Browse Resources</a>
+            <a href="items.php" class="nav-item-modern"><i class="bi bi-box-seam"></i> Campus Resources</a>
             <a href="my_bookings.php" class="nav-item-modern active"><i class="bi bi-clock-history"></i> My Bookings</a>
         </nav>
         <div class="mt-auto pt-4 border-top">
