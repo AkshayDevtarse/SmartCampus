@@ -9,6 +9,49 @@ if (!isLoggedIn()) {
 
 $user_id = (int)($_SESSION['user_id'] ?? 0);
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION['csrf_token'];
+$flashMessage = '';
+$flashType = 'info';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cancel_booking') {
+    $postedToken = (string)($_POST['csrf_token'] ?? '');
+    $bookingId = filter_input(INPUT_POST, 'booking_id', FILTER_VALIDATE_INT);
+
+    if (!$postedToken || !hash_equals($csrfToken, $postedToken)) {
+        $flashMessage = 'Security check failed. Please refresh the page and try again.';
+        $flashType = 'danger';
+    } elseif (!$bookingId || $bookingId < 1) {
+        $flashMessage = 'Invalid booking selected.';
+        $flashType = 'danger';
+    } else {
+        $cancelStmt = $pdo->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND user_id = ? AND status = 'pending'");
+        $cancelStmt->execute([$bookingId, $user_id]);
+
+        if ($cancelStmt->rowCount() === 1) {
+            $flashMessage = 'Your pending booking has been cancelled successfully.';
+            $flashType = 'success';
+        } else {
+            $flashMessage = 'This booking cannot be cancelled. Only your pending bookings can be cancelled.';
+            $flashType = 'warning';
+        }
+    }
+
+    $redirectStatus = strtolower(trim((string)($_POST['return_status'] ?? 'all')));
+    if (!in_array($redirectStatus, ['all', 'pending', 'approved', 'rejected', 'cancelled'], true)) {
+        $redirectStatus = 'all';
+    }
+    header('Location: my_bookings.php?status=' . urlencode($redirectStatus) . '&notice=' . urlencode($flashType) . '&message=' . urlencode($flashMessage));
+    exit;
+}
+
+if (isset($_GET['message'])) {
+    $flashMessage = (string)$_GET['message'];
+    $flashType = in_array($_GET['notice'] ?? '', ['success', 'warning', 'danger', 'info'], true) ? $_GET['notice'] : 'info';
+}
+
 function e($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
@@ -93,6 +136,13 @@ $statusClasses = [
             <a href="items.php" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Book a Resource</a>
         </header>
 
+        <?php if ($flashMessage !== ''): ?>
+            <div class="alert alert-<?= e($flashType) ?> alert-dismissible fade show" role="alert">
+                <?= e($flashMessage) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
                 <div class="card border-0 shadow-sm h-100"><div class="card-body">
@@ -136,11 +186,12 @@ $statusClasses = [
                             <th class="py-3 small text-muted">TIME</th>
                             <th class="py-3 small text-muted">STATUS</th>
                             <th class="px-4 py-3 small text-muted">ADMIN REMARK</th>
+                            <th class="py-3 small text-muted">ACTION</th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php if (empty($bookings)): ?>
-                        <tr><td colspan="6" class="text-center py-5">
+                        <tr><td colspan="7" class="text-center py-5">
                             <i class="bi bi-calendar2-x fs-1 text-muted d-block mb-2"></i>
                             <div class="fw-semibold">No bookings found</div>
                             <div class="text-muted small"><?= $filter === 'all' ? 'You have not made any resource bookings yet.' : 'There are no bookings with this status.' ?></div>
@@ -163,6 +214,21 @@ $statusClasses = [
                                 <td class="text-muted small"><?= e(date('h:i A', strtotime((string)$b['start_time']))) ?> – <?= e(date('h:i A', strtotime((string)$b['end_time']))) ?></td>
                                 <td><span class="badge text-bg-<?= e($statusClass) ?>"><?= e($statusLabel) ?></span></td>
                                 <td class="px-4 py-3"><small class="text-muted"><?= e($b['admin_remark'] ?: '—') ?></small></td>
+                                <td class="py-3">
+                                    <?php if ($status === 'pending'): ?>
+                                        <form method="post" onsubmit="return confirm('Are you sure you want to cancel this pending booking?');">
+                                            <input type="hidden" name="action" value="cancel_booking">
+                                            <input type="hidden" name="booking_id" value="<?= (int)$b['id'] ?>">
+                                            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                                            <input type="hidden" name="return_status" value="<?= e($filter) ?>">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-x-circle me-1"></i>Cancel
+                                            </button>
+                                        </form>
+                                    <?php else: ?>
+                                        <span class="text-muted small">—</span>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
