@@ -370,6 +370,10 @@ body {
     </a>
     <?php endif; ?>
 
+    <a href="profile.php" class="side-link">
+        <i class="bi bi-person-circle me-2"></i> My Profile
+    </a>
+
     <hr>
 
     <a href="logout.php" class="side-link text-danger">
