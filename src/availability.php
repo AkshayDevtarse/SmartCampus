@@ -77,10 +77,6 @@ $maintenanceStmt->execute($maintenanceParams);
 $maintenanceSchedules = $maintenanceStmt->fetchAll();
 
 // Build date-aware resource statuses for the selected date.
-$scheduledMaintenanceIds = [];
-foreach ($maintenanceSchedules as $schedule) {
-    $scheduledMaintenanceIds[(int)$schedule['id']] = true;
-}
 $scheduledItemIds = [];
 foreach ($maintenanceSchedules as $schedule) {
     // Resource IDs are fetched separately below to keep the schedule display fields minimal.
