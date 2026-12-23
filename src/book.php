@@ -143,14 +143,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $end_time = '';
                 $purpose = '';
 
-            } catch (Exception $ex) {
-
-                if ($pdo->inTransaction()) {
-                    $pdo->rollBack();
-                }
-
-                $error = $ex->getMessage();
-
             } catch (PDOException $ex) {
 
                 if ($pdo->inTransaction()) {
@@ -158,6 +150,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 $error = "Unable to submit your booking right now. Please try again.";
+
+            } catch (Exception $ex) {
+
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                $error = $ex->getMessage();
             }
         }
     }
