@@ -79,6 +79,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($action === 'approved') {
 
+                // Do not approve a booking whose start time has already passed.
+                $pastStmt = $pdo->prepare(
+                    "SELECT TIMESTAMP(?, ?) <= NOW()"
+                );
+                $pastStmt->execute([$booking['booking_date'], $booking['start_time']]);
+                if ((int)$pastStmt->fetchColumn() === 1) {
+                    throw new Exception("Approval blocked: this booking has already started.");
+                }
+
                 // Resource must still be available.
                 $statusStmt = $pdo->prepare(
                     "SELECT status FROM items WHERE id = ?"
@@ -145,15 +154,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $messageType = 'success';
 
-        } catch (Exception $ex) {
-
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-
-            $message = $ex->getMessage();
-            $messageType = 'danger';
-
         } catch (PDOException $ex) {
 
             if ($pdo->inTransaction()) {
@@ -161,6 +161,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $message = "Database error. Please try again.";
+            $messageType = 'danger';
+
+        } catch (Exception $ex) {
+
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            $message = $ex->getMessage();
             $messageType = 'danger';
         }
     }
