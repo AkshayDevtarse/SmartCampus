@@ -301,6 +301,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <i class="bi bi-clock-history me-2"></i> My Bookings
         </a>
 
+        <a href="profile.php" class="nav-link">
+            <i class="bi bi-person-circle me-2"></i> My Profile
+        </a>
+
         <a href="logout.php" class="nav-link">
             <i class="bi bi-box-arrow-right me-2"></i> Logout
         </a>
