@@ -91,6 +91,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
                 }
 
+                // Block bookings that fall within an ongoing maintenance period.
+                $maintenanceStmt = $pdo->prepare(
+                    "SELECT COUNT(*)
+                     FROM resource_maintenance
+                     WHERE item_id = ?
+                     AND status = 'ongoing'
+                     AND start_date <= ?
+                     AND (end_date IS NULL OR end_date >= ?)"
+                );
+                $maintenanceStmt->execute([
+                    $item_id,
+                    $date,
+                    $date
+                ]);
+
+                if ((int)$maintenanceStmt->fetchColumn() > 0) {
+                    throw new Exception(
+                        "This resource is scheduled for maintenance on the selected date. Please choose another date."
+                    );
+                }
+
                 // Check overlapping pending and approved bookings.
                 $conflictStmt = $pdo->prepare(
                     "SELECT COUNT(*)
