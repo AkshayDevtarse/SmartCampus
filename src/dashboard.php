@@ -474,6 +474,9 @@ body {
         <span class="badge bg-danger ms-auto"><?= $stats['pending'] ?></span>
         <?php endif; ?>
     </a>
+    <a href="resource_usage.php" class="side-link">
+        <i class="bi bi-arrow-left-right"></i> Resource Usage
+    </a>
 
     <?php else: ?>
 
