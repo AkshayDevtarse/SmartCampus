@@ -33,11 +33,69 @@ if (in_array($roleFilter, ['student', 'lecturer', 'admin'], true)) {
     $params[] = $roleFilter;
 }
 
-$sql .= " ORDER BY created_at DESC";
+$countSql = "SELECT COUNT(*) FROM users WHERE 1=1";
+$countParams = [];
+if ($search !== '') {
+    $countSql .= " AND (full_name LIKE ? OR username LIKE ? OR email LIKE ?)";
+    $term = "%$search%";
+    array_push($countParams, $term, $term, $term);
+}
+if (in_array($roleFilter, ['student', 'lecturer', 'admin'], true)) {
+    $countSql .= " AND role = ?";
+    $countParams[] = $roleFilter;
+}
+$countStmt = $pdo->prepare($countSql);
+$countStmt->execute($countParams);
+$totalFiltered = (int)$countStmt->fetchColumn();
 
+$perPage = 20;
+$totalPages = max(1, (int)ceil($totalFiltered / $perPage));
+$page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
+$page = ($page && $page > 0) ? min($page, $totalPages) : 1;
+$offset = ($page - 1) * $perPage;
+
+$sql .= " ORDER BY created_at DESC LIMIT ? OFFSET ?";
 $stmt = $pdo->prepare($sql);
-$stmt->execute($params);
+$index = 1;
+foreach ($params as $param) {
+    $stmt->bindValue($index++, $param, PDO::PARAM_STR);
+}
+$stmt->bindValue($index++, $perPage, PDO::PARAM_INT);
+$stmt->bindValue($index, $offset, PDO::PARAM_INT);
+$stmt->execute();
 $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+    $exportSql = "SELECT id, username, full_name, email, role, created_at FROM users WHERE 1=1";
+    if ($search !== '') {
+        $exportSql .= " AND (full_name LIKE ? OR username LIKE ? OR email LIKE ?)";
+    }
+    if (in_array($roleFilter, ['student', 'lecturer', 'admin'], true)) {
+        $exportSql .= " AND role = ?";
+    }
+    $exportSql .= " ORDER BY created_at DESC";
+    $exportStmt = $pdo->prepare($exportSql);
+    $exportStmt->execute($params);
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="smart_campus_users.csv"');
+    $output = fopen('php://output', 'w');
+    fwrite($output, "\xEF\xBB\xBF");
+    fputcsv($output, ['User ID', 'Full Name', 'Username', 'Email', 'Role', 'Registered On']);
+    while ($row = $exportStmt->fetch(PDO::FETCH_ASSOC)) {
+        $values = [$row['id'], $row['full_name'], $row['username'], $row['email'], $row['role'], $row['created_at']];
+        foreach ($values as &$value) {
+            $value = (string)$value;
+            if (preg_match('/^[=+@\\-\\t\\r]/', $value)) {
+                $value = "'" . $value;
+            }
+        }
+        unset($value);
+        fputcsv($output, $values);
+    }
+    fclose($output);
+    exit;
+}
 
 $totalUsers = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
 $totalStudents = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetchColumn();
@@ -107,6 +165,7 @@ body{background:#f5f8fa;font-family:Arial,sans-serif;color:#263746}
             <div>
                 <h5 class="fw-bold mb-1">Registered Users</h5>
                 <div class="muted">Search and filter campus users</div>
+                <a href="?search=<?= urlencode($search) ?>&role=<?= urlencode($roleFilter) ?>&export=csv" class="btn btn-outline-success btn-sm mt-2"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
             </div>
         </div>
 
@@ -160,7 +219,20 @@ body{background:#f5f8fa;font-family:Arial,sans-serif;color:#263746}
                 </tbody>
             </table>
         </div>
-        <div class="muted">Showing <?= count($users) ?> matching users</div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+            <div class="muted">Showing <?= count($users) ?> of <?= $totalFiltered ?> matching users · Page <?= $page ?> of <?= $totalPages ?></div>
+            <?php if ($totalPages > 1): ?>
+            <nav aria-label="Users pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>"><a class="page-link" href="?search=<?= urlencode($search) ?>&role=<?= urlencode($roleFilter) ?>&page=<?= max(1, $page - 1) ?>">Previous</a></li>
+                    <?php for ($pageNumber = max(1, $page - 2); $pageNumber <= min($totalPages, $page + 2); $pageNumber++): ?>
+                    <li class="page-item <?= $pageNumber === $page ? 'active' : '' ?>"><a class="page-link" href="?search=<?= urlencode($search) ?>&role=<?= urlencode($roleFilter) ?>&page=<?= $pageNumber ?>"><?= $pageNumber ?></a></li>
+                    <?php endfor; ?>
+                    <li class="page-item <?= $page >= $totalPages ? 'disabled' : '' ?>"><a class="page-link" href="?search=<?= urlencode($search) ?>&role=<?= urlencode($roleFilter) ?>&page=<?= min($totalPages, $page + 1) ?>">Next</a></li>
+                </ul>
+            </nav>
+            <?php endif; ?>
+        </div>
     </div>
 </main>
 </body>
