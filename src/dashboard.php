@@ -485,6 +485,10 @@ body {
 
     <div class="menu-label mt-3">ACCOUNT</div>
 
+    <a href="profile.php" class="side-link">
+        <i class="bi bi-person-circle"></i> My Profile
+    </a>
+
     <div class="side-bottom">
         <div class="d-flex align-items-center gap-2 px-2 mb-3">
             <div class="avatar"><?= h($initials) ?></div>
