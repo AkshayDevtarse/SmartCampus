@@ -158,39 +158,43 @@ $records = $listStmt->fetchAll();
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <style>
 body{margin:0;background:#f3f7f8;color:#263b40;font-family:Arial,sans-serif}
-.sidebar{width:245px;min-height:100vh;position:fixed;inset:0 auto 0 0;background:#fff;padding:25px 16px;border-right:1px solid #e5eeee}
-.brand{color:#087f8c;font-size:20px;font-weight:800;padding:5px 12px 28px}
-.nav-link{display:block;padding:12px 14px;margin-bottom:7px;color:#52666b;text-decoration:none;border-radius:9px;font-weight:600}
-.nav-link:hover,.nav-link.active{background:#e4f4f4;color:#087f8c}
-.main{margin-left:245px;padding:32px}
-.panel,.stat{background:#fff;border:1px solid #e8eeee;border-radius:14px;padding:21px;box-shadow:0 3px 12px rgba(0,0,0,.025)}
-.stat strong{display:block;font-size:28px;margin-top:5px}
-.muted{color:#718096;font-size:13px}
-.table th{background:#f7fafa;color:#61777c;font-size:12px;text-transform:uppercase;white-space:nowrap}
-.table td{vertical-align:middle}
-@media(max-width:850px){.sidebar{position:relative;width:100%;min-height:auto}.main{margin-left:0;padding:18px}}
+.sidebar{width:260px;height:100vh;position:fixed;top:0;left:0;background:#fff;border-right:1px solid #e5eeee;padding:22px 16px;z-index:1000;display:flex;flex-direction:column;transition:transform .3s}
+.brand{display:flex;align-items:center;gap:11px;padding:5px 10px 28px;color:#087e83;font-size:17px;font-weight:800}
+.brand-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:#087e83;font-size:21px}
+.brand-sub{font-size:9px;color:#8b9aa5;font-weight:600;letter-spacing:1px}
+.menu-label{color:#a3afb9;font-size:10px;font-weight:700;letter-spacing:1.3px;padding:13px 12px 9px}
+.side-link{display:flex;align-items:center;gap:12px;padding:11px 13px;margin:3px 0;text-decoration:none;color:#697987;font-size:13px;font-weight:600;border-radius:9px;transition:.2s}
+.side-link i{font-size:17px}.side-link:hover,.side-link.active{color:#087e83;background:#e8f5f4}
+.side-bottom{margin-top:auto;border-top:1px solid #e9eef2;padding-top:15px}
+.main{margin-left:260px;padding:0 28px 28px;min-height:100vh}
+.mobile-toggle{display:none;border:0;background:#fff;border-radius:8px;padding:8px 12px;font-size:20px;color:#087e83}
+.overlay{display:none}
+@media(max-width:991px){.sidebar{transform:translateX(-100%)}.sidebar.show{transform:translateX(0)}.main{margin-left:0;padding:0 18px 22px}.mobile-toggle{display:inline-block}.overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999}}
+.page-heading{display:flex;align-items:center;gap:15px;margin:0 0 24px;padding:20px 0 0}
 </style>
 </head>
 <body>
-<aside class="sidebar">
- <div class="brand"><i class="bi bi-buildings"></i> Smart Campus</div>
- <nav>
-  <a href="dashboard.php" class="nav-link"><i class="bi bi-grid me-2"></i>Dashboard</a>
-  <a href="items.php" class="nav-link"><i class="bi bi-box-seam me-2"></i>Campus Resources</a>
-  <a href="availability.php" class="nav-link"><i class="bi bi-calendar-check me-2"></i>Availability</a>
-  <a href="admin_requests.php" class="nav-link"><i class="bi bi-clipboard-check me-2"></i>Booking Management</a>
-  <a href="resource_usage.php" class="nav-link active"><i class="bi bi-arrow-left-right me-2"></i>Resource Usage</a>
-  <a href="maintenance.php" class="nav-link"><i class="bi bi-tools me-2"></i>Maintenance</a>
-  <a href="reports.php" class="nav-link"><i class="bi bi-bar-chart me-2"></i>Reports</a>
-  <a href="users.php" class="nav-link"><i class="bi bi-people me-2"></i>Users</a>
-  <a href="profile.php" class="nav-link"><i class="bi bi-person-circle me-2"></i>My Profile</a>
-  <a href="logout.php" class="nav-link"><i class="bi bi-box-arrow-right me-2"></i>Logout</a>
- </nav>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div><div>SMART CAMPUS<div class="brand-sub">RESOURCE MANAGEMENT</div></div></div>
+ <div class="menu-label">MAIN MENU</div>
+ <a href="dashboard.php" class="side-link"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+ <a href="items.php" class="side-link"><i class="bi bi-building"></i>Campus Resources</a>
+ <a href="availability.php" class="side-link"><i class="bi bi-calendar-check"></i>Availability</a>
+ <a href="maintenance.php" class="side-link "><i class="bi bi-tools"></i>Maintenance</a>
+ <a href="reports.php" class="side-link"><i class="bi bi-bar-chart-line"></i>Reports</a>
+ <a href="users.php" class="side-link"><i class="bi bi-people-fill"></i>Users Management</a>
+ <a href="admin_requests.php" class="side-link"><i class="bi bi-clipboard-check"></i>Booking Requests</a>
+ <a href="resource_usage.php" class="side-link active"><i class="bi bi-arrow-left-right"></i>Resource Usage</a>
+ <div class="menu-label mt-3">ACCOUNT</div>
+ <a href="profile.php" class="side-link"><i class="bi bi-person-circle"></i>My Profile</a>
+ <div class="side-bottom"><a href="logout.php" class="side-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a></div>
 </aside>
 <main class="main">
- <div class="mb-4">
-  <h2 class="fw-bold mb-1">Resource Usage Management</h2>
-  <p class="text-secondary mb-0">Record resource handover (check-out) and return (check-in) for approved bookings.</p>
+ <div class="page-heading">
+  <button class="mobile-toggle" type="button" onclick="toggleSidebar()" aria-label="Open navigation"><i class="bi bi-list"></i></button>
+  <div><h2 class="fw-bold mb-1">Resource Usage Management</h2>
+  <p class="text-secondary mb-0">Record resource handover (check-out) and return (check-in) for approved bookings.</p></div>
  </div>
  <?php if ($message !== ''): ?>
  <div class="alert alert-<?= e($messageType) ?> alert-dismissible fade show"><?= e($message) ?><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
@@ -252,5 +256,6 @@ body{margin:0;background:#f3f7f8;color:#263b40;font-family:Arial,sans-serif}
  <footer class="text-center text-muted small mt-4">Smart Campus Resource Management System &copy; <?= date('Y') ?></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>function toggleSidebar(){document.getElementById('sidebar').classList.toggle('show');document.getElementById('overlay').classList.toggle('show');}</script>
 </body>
 </html>
