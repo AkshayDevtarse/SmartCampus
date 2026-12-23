@@ -114,6 +114,49 @@ $bookingStmt = $pdo->prepare("
 $bookingStmt->execute($params);
 $bookings = $bookingStmt->fetchAll();
 
+// Resource usage statistics and history for the selected report period
+$usageStatsStmt = $pdo->prepare("
+    SELECT COUNT(*) AS total_issues,
+           COALESCE(SUM(CASE WHEN checked_in_at IS NULL THEN 1 ELSE 0 END), 0) AS currently_issued,
+           COALESCE(SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS returned
+    FROM resource_usage
+    WHERE DATE(checked_out_at) BETWEEN ? AND ?
+");
+$usageStatsStmt->execute($params);
+$usageStats = $usageStatsStmt->fetch() ?: ['total_issues' => 0, 'currently_issued' => 0, 'returned' => 0];
+
+$usageStmt = $pdo->prepare("
+    SELECT ru.id, ru.booking_id, ru.checked_out_at, ru.checked_in_at,
+           ru.issue_remarks, ru.return_remarks, b.booking_date,
+           borrower.full_name AS borrower_name, issuer.full_name AS issuer_name,
+           returner.full_name AS returner_name, i.name AS item_name
+    FROM resource_usage ru
+    INNER JOIN bookings b ON b.id = ru.booking_id
+    LEFT JOIN users borrower ON borrower.id = b.user_id
+    LEFT JOIN users issuer ON issuer.id = ru.issued_by
+    LEFT JOIN users returner ON returner.id = ru.returned_by
+    LEFT JOIN items i ON i.id = b.item_id
+    WHERE DATE(ru.checked_out_at) BETWEEN ? AND ?
+    ORDER BY ru.checked_out_at DESC
+");
+$usageStmt->execute($params);
+$usageReports = $usageStmt->fetchAll();
+
+if (isset($_GET['export']) && $_GET['export'] === 'usage_csv') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="campus_resource_usage_report.csv"');
+    $output = fopen('php://output', 'w');
+    fwrite($output, "\xEF\xBB\xBF");
+    fputcsv($output, ['Usage ID', 'Booking ID', 'Resource', 'Booked By', 'Booking Date', 'Issued At', 'Issued By', 'Returned At', 'Returned By', 'Issue Remarks', 'Return Remarks']);
+    foreach ($usageReports as $usage) {
+        fputcsv($output, [$usage['id'], $usage['booking_id'], $usage['item_name'], $usage['borrower_name'],
+            $usage['booking_date'], $usage['checked_out_at'], $usage['issuer_name'], $usage['checked_in_at'],
+            $usage['returner_name'], $usage['issue_remarks'], $usage['return_remarks']]);
+    }
+    fclose($output);
+    exit;
+}
+
 // CSV Export
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 
@@ -356,6 +399,13 @@ body {
 
     </div>
 
+    <!-- Resource Usage Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Resources Issued</div><div class="stat-number"><?= (int)$usageStats['total_issues'] ?></div></div></div>
+        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Currently Issued</div><div class="stat-number"><?= (int)$usageStats['currently_issued'] ?></div></div></div>
+        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Returned</div><div class="stat-number"><?= (int)$usageStats['returned'] ?></div></div></div>
+    </div>
+
     <!-- Resource Report -->
     <div class="report-card mb-4">
 
@@ -446,6 +496,39 @@ body {
             </table>
 
         </div>
+    </div>
+
+    <!-- Resource Usage Report -->
+    <div class="report-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h5 class="section-title mb-0"><i class="bi bi-arrow-left-right"></i> Resource Usage Report</h5>
+            <a href="?from=<?= e($from) ?>&to=<?= e($to) ?>&export=usage_csv" class="btn btn-success"><i class="bi bi-filetype-csv"></i> Export Usage CSV</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead><tr><th>Usage ID</th><th>Booking</th><th>Resource</th><th>Booked By</th><th>Issued At / By</th><th>Returned At / By</th><th>Status</th><th>Remarks</th></tr></thead>
+                <tbody>
+                <?php foreach ($usageReports as $usage): ?>
+                    <tr>
+                        <td><?= (int)$usage['id'] ?></td>
+                        <td>#<?= (int)$usage['booking_id'] ?><div class="small text-muted"><?= e($usage['booking_date']) ?></div></td>
+                        <td><?= e($usage['item_name'] ?? 'Resource unavailable') ?></td>
+                        <td><?= e($usage['borrower_name'] ?? 'Unknown') ?></td>
+                        <td><?= e($usage['checked_out_at']) ?><div class="small text-muted"><?= e($usage['issuer_name'] ?? 'Unknown') ?></div></td>
+                        <td><?php if ($usage['checked_in_at']): ?><?= e($usage['checked_in_at']) ?><div class="small text-muted"><?= e($usage['returner_name'] ?? 'Unknown') ?></div><?php else: ?><span class="text-muted">Not returned</span><?php endif; ?></td>
+                        <td><?php if ($usage['checked_in_at']): ?><span class="badge bg-success">Returned</span><?php else: ?><span class="badge bg-warning text-dark">In Use</span><?php endif; ?></td>
+                        <td>
+                            <?php if (!empty($usage['issue_remarks'])): ?><div><strong>Issue:</strong> <?= e($usage['issue_remarks']) ?></div><?php endif; ?>
+                            <?php if (!empty($usage['return_remarks'])): ?><div><strong>Return:</strong> <?= e($usage['return_remarks']) ?></div><?php endif; ?>
+                            <?php if (empty($usage['issue_remarks']) && empty($usage['return_remarks'])): ?><span class="text-muted">—</span><?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$usageReports): ?><tr><td colspan="8" class="text-center text-muted">No resource usage records found for this period.</td></tr><?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <small class="text-muted">Usage period is based on the resource issue date (<?= e($from) ?> to <?= e($to) ?>).</small>
     </div>
 
     <!-- Detailed Booking Report -->
