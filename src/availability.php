@@ -54,6 +54,28 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $bookings = $stmt->fetchAll();
 
+// Find maintenance schedules that overlap the selected date.
+$maintenanceSql = "
+    SELECT m.id, m.description, m.start_date, m.end_date,
+           i.name AS item_name, i.type AS item_type
+    FROM resource_maintenance m
+    INNER JOIN items i ON i.id = m.item_id
+    WHERE m.status = 'ongoing'
+      AND m.start_date <= ?
+      AND (m.end_date IS NULL OR m.end_date >= ?)
+";
+$maintenanceParams = [$selectedDate, $selectedDate];
+
+if ($selectedItem > 0) {
+    $maintenanceSql .= " AND m.item_id = ?";
+    $maintenanceParams[] = $selectedItem;
+}
+
+$maintenanceSql .= " ORDER BY i.name ASC";
+$maintenanceStmt = $pdo->prepare($maintenanceSql);
+$maintenanceStmt->execute($maintenanceParams);
+$maintenanceSchedules = $maintenanceStmt->fetchAll();
+
 $totalResources = count($items);
 $availableResources = 0;
 $maintenanceResources = 0;
@@ -380,6 +402,53 @@ foreach ($bookings as $booking) {
             </div>
         </div>
 
+    </div>
+
+    <!-- Maintenance Schedule for selected date -->
+    <div class="card-box mb-4">
+        <h5 class="fw-bold mb-3">
+            <i class="bi bi-tools me-2 text-warning"></i>
+            Maintenance on Selected Date
+        </h5>
+
+        <?php if (count($maintenanceSchedules) > 0): ?>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Resource</th>
+                            <th>Maintenance Details</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($maintenanceSchedules as $schedule): ?>
+                            <tr>
+                                <td>
+                                    <strong><?php echo e($schedule['item_name']); ?></strong>
+                                    <div class="small text-secondary"><?php echo e(ucfirst($schedule['item_type'])); ?></div>
+                                </td>
+                                <td><?php echo e($schedule['description']); ?></td>
+                                <td><?php echo e(date('d M Y', strtotime($schedule['start_date']))); ?></td>
+                                <td>
+                                    <?php echo $schedule['end_date']
+                                        ? e(date('d M Y', strtotime($schedule['end_date'])))
+                                        : 'Until completed'; ?>
+                                </td>
+                                <td><span class="status maintenance">Maintenance</span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p class="text-secondary mb-0">
+                <i class="bi bi-check-circle text-success me-1"></i>
+                No maintenance scheduled for this date.
+            </p>
+        <?php endif; ?>
     </div>
 
     <!-- Booking Schedule -->
