@@ -31,6 +31,17 @@ if (!$item) {
     redirect('items.php');
 }
 
+// A resource marked maintenance may still accept requests outside its scheduled dates.
+$scheduleCheck = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM resource_maintenance
+    WHERE item_id = ? AND status = 'ongoing'
+");
+$scheduleCheck->execute([$item_id]);
+$hasOngoingMaintenanceSchedule = (int)$scheduleCheck->fetchColumn() > 0;
+$canShowBookingForm = $item['status'] === 'available' ||
+    ($item['status'] === 'maintenance' && $hasOngoingMaintenanceSchedule);
+
 $date = '';
 $start_time = '';
 $end_time = '';
@@ -47,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!hash_equals($_SESSION['booking_csrf'], $csrf)) {
         $error = "Invalid request. Please refresh the page and try again.";
-    } elseif ($item['status'] !== 'available') {
+     } elseif (!$canShowBookingForm) {
         $error = "This resource is currently not available for booking.";
     } elseif (
         !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ||
@@ -85,10 +96,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $lockStmt->execute([$item_id]);
                 $currentItem = $lockStmt->fetch();
 
-                if (!$currentItem || $currentItem['status'] !== 'available') {
+                if (
+                    !$currentItem ||
+                    !in_array($currentItem['status'], ['available', 'maintenance'], true)
+                ) {
                     throw new Exception(
                         "This resource is no longer available."
                     );
+                }
+
+                if ($currentItem['status'] === 'maintenance') {
+                    $scheduleLock = $pdo->prepare("
+                        SELECT COUNT(*)
+                        FROM resource_maintenance
+                        WHERE item_id = ? AND status = 'ongoing'
+                    ");
+                    $scheduleLock->execute([$item_id]);
+
+                    if ((int)$scheduleLock->fetchColumn() === 0) {
+                        throw new Exception(
+                            "This resource is currently unavailable for booking."
+                        );
+                    }
                 }
 
                 // Block bookings that fall within an ongoing maintenance period.
@@ -388,7 +417,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 <?php endif; ?>
 
-                <?php if ($item['status'] !== 'available'): ?>
+                <?php if (!$canShowBookingForm): ?>
 
                     <div class="alert alert-warning">
                         This resource is currently
