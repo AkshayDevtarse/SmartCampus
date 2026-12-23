@@ -17,9 +17,17 @@ if ($role !== 'admin') {
     $stmt->execute([$userId]);
     $myBookings = (int)$stmt->fetchColumn();
     
-    $stmt = $pdo->prepare("SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC LIMIT 5");
+    $stmt = $pdo->prepare("SELECT b.*, i.name AS item_name FROM bookings b LEFT JOIN items i ON b.item_id = i.id WHERE b.user_id = ? ORDER BY b.created_at DESC LIMIT 5");
     $stmt->execute([$userId]);
     $recentBookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt = $pdo->prepare("SELECT status, COUNT(*) AS total FROM bookings WHERE user_id = ? GROUP BY status");
+    $stmt->execute([$userId]);
+    $myStatus = array_fill_keys(['pending', 'approved', 'rejected', 'cancelled'], 0);
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        if (isset($myStatus[$row['status']])) {
+            $myStatus[$row['status']] = (int)$row['total'];
+        }
+    }
 } else {
     // Dashboard statistics
     $stats = [
@@ -722,27 +730,35 @@ body {
 
     <?php else: ?>
 
-    <!-- STUDENT DASHBOARD -->
+    <!-- USER DASHBOARD -->
     <div class="row g-3 mb-4">
-        <div class="col-md-4">
+        <?php foreach ([
+            ['Total Bookings', $myBookings, 'bi-calendar-check'],
+            ['Pending', $myStatus['pending'], 'bi-hourglass-split'],
+            ['Approved', $myStatus['approved'], 'bi-check-circle'],
+            ['Rejected', $myStatus['rejected'], 'bi-x-circle']
+        ] as $stat): ?>
+        <div class="col-6 col-lg-3">
             <div class="stat-card">
-                <div class="stat-icon mb-3" style="background:#e8f0ff;color:#4275d6">
-                    <i class="bi bi-calendar-check"></i>
-                </div>
-                <div class="stat-value"><?= $myBookings ?></div>
-                <div class="stat-label">My Total Bookings</div>
+                <div class="stat-icon mb-3" style="background:#e8f5f4;color:#087e83"><i class="bi <?= h($stat[2]) ?>"></i></div>
+                <div class="stat-value"><?= (int)$stat[1] ?></div>
+                <div class="stat-label"><?= h($stat[0]) ?></div>
             </div>
         </div>
+        <?php endforeach; ?>
     </div>
-
     <div class="panel">
-        <div class="panel-title mb-3">My Recent Bookings</div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="panel-title">My Recent Bookings</div>
+            <a href="my_bookings.php" class="btn btn-outline-success btn-sm">View All Bookings</a>
+        </div>
         <div class="table-responsive">
             <table class="table">
-                <thead><tr><th>Date</th><th>Start Time</th><th>End Time</th><th>Status</th></tr></thead>
+                <thead><tr><th>Resource</th><th>Date</th><th>Start Time</th><th>End Time</th><th>Status</th></tr></thead>
                 <tbody>
                 <?php foreach ($recentBookings as $booking): ?>
                 <tr>
+                    <td><?= h($booking['item_name'] ?? 'Resource unavailable') ?></td>
                     <td><?= h($booking['booking_date']) ?></td>
                     <td><?= h($booking['start_time']) ?></td>
                     <td><?= h($booking['end_time']) ?></td>
@@ -750,8 +766,15 @@ body {
                 </tr>
                 <?php endforeach; ?>
                 <?php if (!$recentBookings): ?>
-                <tr><td colspan="4" class="text-center text-muted">No bookings yet.</td></tr>
+                <tr><td colspan="5" class="text-center text-muted">No bookings yet.</td></tr>
                 <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <a href="items.php" class="btn btn-success btn-sm">Browse &amp; Book Resources</a>
+    </div>
+
+    <?php endif; ?>
                 </tbody>
             </table>
         </div>
