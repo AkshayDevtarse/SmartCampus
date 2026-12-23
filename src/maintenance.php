@@ -357,12 +357,44 @@ $completedCount = (int)$pdo->query(
         .form-control, .form-select {
             padding: 10px;
         }
-    </style>
+    .sidebar{width:260px;height:100vh;position:fixed;top:0;left:0;background:#fff;border-right:1px solid #e5eeee;padding:22px 16px;z-index:1000;display:flex;flex-direction:column;transition:transform .3s}
+.brand{display:flex;align-items:center;gap:11px;padding:5px 10px 28px;color:#087e83;font-size:17px;font-weight:800}
+.brand-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:#087e83;font-size:21px}
+.brand-sub{font-size:9px;color:#8b9aa5;font-weight:600;letter-spacing:1px}
+.menu-label{color:#a3afb9;font-size:10px;font-weight:700;letter-spacing:1.3px;padding:13px 12px 9px}
+.side-link{display:flex;align-items:center;gap:12px;padding:11px 13px;margin:3px 0;text-decoration:none;color:#697987;font-size:13px;font-weight:600;border-radius:9px;transition:.2s}
+.side-link i{font-size:17px}.side-link:hover,.side-link.active{color:#087e83;background:#e8f5f4}
+.side-bottom{margin-top:auto;border-top:1px solid #e9eef2;padding-top:15px}
+.main{margin-left:260px;padding:0 28px 28px;min-height:100vh}
+.mobile-toggle{display:none;border:0;background:#fff;border-radius:8px;padding:8px 12px;font-size:20px;color:#087e83}
+.overlay{display:none}
+@media(max-width:991px){.sidebar{transform:translateX(-100%)}.sidebar.show{transform:translateX(0)}.main{margin-left:0;padding:0 18px 22px}.mobile-toggle{display:inline-block}.overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999}}
+.topbar{display:flex;align-items:center;gap:15px}
+@media(max-width:991px){.topbar{padding:15px 18px}}
+</style>
 </head>
 
 <body>
 
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div><div>SMART CAMPUS<div class="brand-sub">RESOURCE MANAGEMENT</div></div></div>
+ <div class="menu-label">MAIN MENU</div>
+ <a href="dashboard.php" class="side-link"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+ <a href="items.php" class="side-link"><i class="bi bi-building"></i>Campus Resources</a>
+ <a href="availability.php" class="side-link"><i class="bi bi-calendar-check"></i>Availability</a>
+ <a href="maintenance.php" class="side-link active"><i class="bi bi-tools"></i>Maintenance</a>
+ <a href="reports.php" class="side-link"><i class="bi bi-bar-chart-line"></i>Reports</a>
+ <a href="users.php" class="side-link"><i class="bi bi-people-fill"></i>Users Management</a>
+ <a href="admin_requests.php" class="side-link"><i class="bi bi-clipboard-check"></i>Booking Requests</a>
+ <a href="resource_usage.php" class="side-link "><i class="bi bi-arrow-left-right"></i>Resource Usage</a>
+ <div class="menu-label mt-3">ACCOUNT</div>
+ <a href="profile.php" class="side-link"><i class="bi bi-person-circle"></i>My Profile</a>
+ <div class="side-bottom"><a href="logout.php" class="side-link text-danger"><i class="bi bi-box-arrow-right"></i>Logout</a></div>
+</aside>
+<main class="main">
 <header class="topbar">
+    <button class="mobile-toggle" type="button" onclick="toggleSidebar()" aria-label="Open navigation"><i class="bi bi-list"></i></button>
     <div class="container-fluid d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div>
             <h4 class="mb-0">
@@ -639,10 +671,10 @@ $completedCount = (int)$pdo->query(
         </small>
 
     </div>
-
-</div>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>function toggleSidebar(){document.getElementById('sidebar').classList.toggle('show');document.getElementById('overlay').classList.toggle('show');}</script>
 
 </body>
 </html>
