@@ -782,13 +782,6 @@ body {
     </div>
 
     <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-        <a href="items.php" class="btn btn-success btn-sm">Book a Resource</a>
-    </div>
-
-    <?php endif; ?>
 
     <footer class="text-center text-muted small mt-4 py-3">
         Smart Campus Resource Management System &copy; <?= date('Y') ?>
