@@ -88,18 +88,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new Exception("Approval blocked: this booking has already started.");
                 }
 
-                // Resource must still be available.
+                // Check whether the requested date falls inside an ongoing maintenance period.
+                $maintenanceStmt = $pdo->prepare(
+                    "SELECT COUNT(*)
+                     FROM resource_maintenance
+                     WHERE item_id = ?
+                     AND status = 'ongoing'
+                     AND start_date <= ?
+                     AND (end_date IS NULL OR end_date >= ?)"
+                );
+                $maintenanceStmt->execute([
+                    $booking['item_id'],
+                    $booking['booking_date'],
+                    $booking['booking_date']
+                ]);
+
+                if ((int)$maintenanceStmt->fetchColumn() > 0) {
+                    throw new Exception(
+                        "Approval blocked: this resource is scheduled for maintenance on the requested date."
+                    );
+                }
+
+                // Respect unavailable resources and manually marked maintenance resources.
                 $statusStmt = $pdo->prepare(
                     "SELECT status FROM items WHERE id = ?"
                 );
-
                 $statusStmt->execute([$booking['item_id']]);
                 $resourceStatus = $statusStmt->fetchColumn();
 
-                if ($resourceStatus !== 'available') {
+                if ($resourceStatus === 'unavailable') {
                     throw new Exception(
-                        "This resource is currently unavailable or under maintenance."
+                        "Approval blocked: this resource is marked unavailable."
                     );
+                }
+
+                if ($resourceStatus === 'maintenance') {
+                    $ongoingMaintenanceStmt = $pdo->prepare(
+                        "SELECT COUNT(*)
+                         FROM resource_maintenance
+                         WHERE item_id = ? AND status = 'ongoing'"
+                    );
+                    $ongoingMaintenanceStmt->execute([$booking['item_id']]);
+
+                    if ((int)$ongoingMaintenanceStmt->fetchColumn() === 0) {
+                        throw new Exception(
+                            "Approval blocked: this resource is marked for maintenance."
+                        );
+                    }
                 }
 
                 // Check for another approved overlapping booking.
