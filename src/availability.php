@@ -56,7 +56,7 @@ $bookings = $stmt->fetchAll();
 
 // Find maintenance schedules that overlap the selected date.
 $maintenanceSql = "
-    SELECT m.id, m.description, m.start_date, m.end_date,
+    SELECT m.id, m.item_id, m.description, m.start_date, m.end_date,
            i.name AS item_name, i.type AS item_type
     FROM resource_maintenance m
     INNER JOIN items i ON i.id = m.item_id
@@ -76,20 +76,57 @@ $maintenanceStmt = $pdo->prepare($maintenanceSql);
 $maintenanceStmt->execute($maintenanceParams);
 $maintenanceSchedules = $maintenanceStmt->fetchAll();
 
+// Build date-aware resource statuses for the selected date.
+$scheduledMaintenanceIds = [];
+foreach ($maintenanceSchedules as $schedule) {
+    $scheduledMaintenanceIds[(int)$schedule['id']] = true;
+}
+$scheduledItemIds = [];
+foreach ($maintenanceSchedules as $schedule) {
+    // Resource IDs are fetched separately below to keep the schedule display fields minimal.
+    $scheduledItemIds[(int)$schedule['item_id']] = true;
+}
+
+$ongoingItemsStmt = $pdo->query("
+    SELECT DISTINCT item_id
+    FROM resource_maintenance
+    WHERE status = 'ongoing'
+");
+$ongoingMaintenanceItemIds = [];
+foreach ($ongoingItemsStmt->fetchAll(PDO::FETCH_COLUMN) as $ongoingItemId) {
+    $ongoingMaintenanceItemIds[(int)$ongoingItemId] = true;
+}
+
 $totalResources = count($items);
 $availableResources = 0;
 $maintenanceResources = 0;
 $unavailableResources = 0;
 
-foreach ($items as $item) {
-    if ($item['status'] === 'available') {
+foreach ($items as &$item) {
+    $itemId = (int)$item['id'];
+    $displayStatus = $item['status'];
+
+    if ($item['status'] !== 'unavailable' && isset($scheduledItemIds[$itemId])) {
+        $displayStatus = 'maintenance';
+    } elseif (
+        $item['status'] === 'maintenance' &&
+        isset($ongoingMaintenanceItemIds[$itemId])
+    ) {
+        // The resource is scheduled, but the selected date is outside its maintenance window.
+        $displayStatus = 'available';
+    }
+
+    $item['display_status'] = $displayStatus;
+
+    if ($displayStatus === 'available') {
         $availableResources++;
-    } elseif ($item['status'] === 'maintenance') {
+    } elseif ($displayStatus === 'maintenance') {
         $maintenanceResources++;
     } else {
         $unavailableResources++;
     }
 }
+unset($item);
 
 $pendingCount = 0;
 $approvedCount = 0;
@@ -535,7 +572,7 @@ foreach ($bookings as $booking) {
 
         <h5 class="fw-bold mb-3">
             <i class="bi bi-list-check me-2 text-info"></i>
-            Current Resource Status
+            Resource Status on Selected Date
         </h5>
 
         <?php if (count($items) > 0): ?>
