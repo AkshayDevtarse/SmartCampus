@@ -65,3 +65,24 @@ CREATE TABLE IF NOT EXISTS resource_maintenance (
     CONSTRAINT fk_maintenance_admin
         FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE RESTRICT
 );
+
+
+-- Actual resource issue/return tracking for approved bookings.
+CREATE TABLE IF NOT EXISTS resource_usage (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id INT NOT NULL UNIQUE,
+    issued_by INT NOT NULL,
+    returned_by INT DEFAULT NULL,
+    checked_out_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    checked_in_at DATETIME DEFAULT NULL,
+    issue_remarks TEXT DEFAULT NULL,
+    return_remarks TEXT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_resource_usage_checked_in (checked_in_at),
+    CONSTRAINT fk_usage_booking
+        FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_usage_issued_by
+        FOREIGN KEY (issued_by) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_usage_returned_by
+        FOREIGN KEY (returned_by) REFERENCES users(id) ON DELETE RESTRICT
+);
