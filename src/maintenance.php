@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new Exception("Resource not found.");
                 }
 
-                if ($item['status'] !== 'available') {
+                if ($item['status'] === 'unavailable') {
                     throw new Exception(
                         "This resource is not available. Current status: " .
                         $item['status']
@@ -130,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 // Mark the resource under maintenance only when the schedule has started.
-                if ($startDate <= date('Y-m-d')) {
+                if ($startDate <= date('Y-m-d') && ($endDate === '' || $endDate >= date('Y-m-d'))) {
                     $update = $pdo->prepare("
                         UPDATE items SET status = 'maintenance' WHERE id = ?
                     ");
@@ -371,6 +371,8 @@ $completedCount = (int)$pdo->query(
 @media(max-width:991px){.sidebar{transform:translateX(-100%)}.sidebar.show{transform:translateX(0)}.main{margin-left:0;padding:0 18px 22px}.mobile-toggle{display:inline-block}.overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999}}
 .topbar{display:flex;align-items:center;gap:15px}
 @media(max-width:991px){.topbar{padding:15px 18px}}
+.sidebar{overflow-y:auto;box-sizing:border-box}
+body{margin:0}
 </style>
 </head>
 
@@ -666,8 +668,7 @@ $completedCount = (int)$pdo->query(
         </div>
 
         <small class="text-muted">
-            Usage history is based on approved bookings. Actual check-in/check-out
-            tracking is not included in this module.
+            This list shows approved bookings. Actual check-in and check-out records are available on the Resource Usage page.
         </small>
 
     </div>
