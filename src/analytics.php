@@ -15,7 +15,7 @@ campus_header('Advanced Analytics');
 <?php foreach ([['Monthly bookings',$monthly,'label'],['Most booked resources',$resources,'name'],['Bookings by role',$roles,'role'],['Maintenance status',$maintenance,'status']] as [$title,$rows,$field]): ?>
 <section class="bg-white rounded-2xl border p-5 shadow-sm">
 <h2 class="text-lg font-bold mb-4"><?= campus_escape($title) ?></h2>
-<?php $max=max(1,...array_map('intval',array_column($rows,'total'))); ?>
+<?php $max=max(array_merge([1],array_map('intval',array_column($rows,'total')))); ?>
 <?php if (!$rows): ?><p class="text-slate-500">No data available.</p><?php endif; ?>
 <?php foreach ($rows as $r): ?>
 <div class="mb-3"><div class="flex justify-between gap-2 text-sm"><span><?= campus_escape($r[$field]) ?></span><strong><?= (int)$r['total'] ?></strong></div>
