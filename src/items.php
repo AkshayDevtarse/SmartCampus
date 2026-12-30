@@ -148,7 +148,9 @@ $sql = "SELECT * FROM items WHERE 1=1";
 $params = [];
 
 if (!$isAdmin) {
-    $sql .= " AND status = 'available'";
+    $sql .= " AND (status = 'available' OR (status = 'maintenance' AND EXISTS (
+        SELECT 1 FROM resource_maintenance m WHERE m.item_id = items.id AND m.status = 'ongoing'
+    )))";
 }
 
 if ($search !== '') {
@@ -630,7 +632,7 @@ body {
 
                     <a href="book.php?id=<?= (int)$item['id'] ?>"
                        class="btn btn-teal w-100">
-                        Book Now <i class="bi bi-arrow-right ms-1"></i>
+                        <?= $item['status'] === 'maintenance' ? 'Book Outside Maintenance' : 'Book Now' ?> <i class="bi bi-arrow-right ms-1"></i>
                     </a>
 
                     <?php endif; ?>
