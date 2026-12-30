@@ -80,3 +80,10 @@ The seed account is intended for initial setup. If its password does not work, r
 
 ## 📄 License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+
+## Complete Project Documentation
+
+The full technical documentation covers project overview, all modules, database design, XAMPP installation, SQL migrations, workflows, testing, security considerations and future scope:
+
+- [Complete Project Documentation](docs/PROJECT_DOCUMENTATION.md)
