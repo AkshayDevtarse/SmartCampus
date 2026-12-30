@@ -1,0 +1,10 @@
+USE lab_booking;
+CREATE TABLE IF NOT EXISTS resource_fines (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ booking_id INT NOT NULL UNIQUE,
+ amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+ reason VARCHAR(255) NOT NULL,
+ status ENUM('pending','paid','waived') NOT NULL DEFAULT 'pending',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
