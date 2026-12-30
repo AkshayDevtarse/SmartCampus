@@ -486,6 +486,10 @@ body {
 
     <?php endif; ?>
 
+    <div class="menu-label">CAMPUS TOOLS</div>
+    <a href="booking_calendar.php" class="side-link"><i class="bi bi-calendar3"></i> Booking Calendar</a>
+    <a href="notifications.php" class="side-link"><i class="bi bi-bell"></i> Notifications</a>
+
     <div class="menu-label mt-3">ACCOUNT</div>
 
     <a href="profile.php" class="side-link">
