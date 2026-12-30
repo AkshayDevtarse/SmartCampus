@@ -5,7 +5,8 @@ function campus_header($title) {
     $role = $_SESSION['role'] ?? 'student';
     $links = [
         ['dashboard.php','Dashboard'], ['items.php','Resources'],
-        ['booking_calendar.php','Booking Calendar'], ['notifications.php','Notifications']
+        ['booking_calendar.php','Booking Calendar'], ['notifications.php','Notifications'],
+        ['complaints.php','Feedback & Complaints'], ['fines.php','Resource Fines']
     ];
     if ($role === 'admin') {
         $links[] = ['admin_requests.php','Booking Requests'];
@@ -13,6 +14,8 @@ function campus_header($title) {
         $links[] = ['resource_usage.php','Resource Usage'];
         $links[] = ['reports.php','Reports'];
         $links[] = ['users.php','Users'];
+        $links[] = ['resource_qr.php','QR Labels'];
+        $links[] = ['analytics.php','Advanced Analytics'];
     } else { $links[] = ['my_bookings.php','My Bookings']; }
     $links[] = ['profile.php','Profile'];
     $current = basename($_SERVER['PHP_SELF']);
