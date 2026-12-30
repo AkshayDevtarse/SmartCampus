@@ -401,9 +401,9 @@ body {
 
     <!-- Resource Usage Statistics -->
     <div class="row g-3 mb-4">
-        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Resources Issued</div><div class="stat-number"><?= (int)$usageStats['total_issues'] ?></div></div></div>
-        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Currently Issued</div><div class="stat-number"><?= (int)$usageStats['currently_issued'] ?></div></div></div>
-        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Returned</div><div class="stat-number"><?= (int)$usageStats['returned'] ?></div></div></div>
+        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Resources Issued</div><div class="stat-number"><?= (int)$usageStats['total_issues'] ?></div></div>
+        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Currently Issued</div><div class="stat-number"><?= (int)$usageStats['currently_issued'] ?></div></div>
+        <div class="col-md-4 col-6"><div class="report-card"><div class="text-muted">Returned</div><div class="stat-number"><?= (int)$usageStats['returned'] ?></div></div>
     </div>
 
     <!-- Resource Report -->
