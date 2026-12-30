@@ -1,4 +1,4 @@
-# Lab Equipment & Lab Booking System
+# Smart Campus Resource Management System
 
 A comprehensive web-based platform designed for educational institutions to manage and streamline the booking process for laboratories and scientific equipment. This system allows students and lecturers to reserve resources while providing administrators with powerful management tools.
 
@@ -44,18 +44,20 @@ A comprehensive web-based platform designed for educational institutions to mana
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/RoshanSinhabahu/Lab-Equipment-Booking-System.git
+   git clone https://github.com/AkshayDevtarse/SmartCampus.git
    ```
 
 2. **Database Setup**:
    - Create a database named `lab_booking`.
-   - Import the `database.sql` file using PHPMyAdmin or MySQL CLI:
+   - For a **new, empty database**, import `src/config/database.sql` using phpMyAdmin. Do not re-import the full schema into an existing database: it includes sample inserts.
+   - For an **existing** `lab_booking` database, back it up and import `src/config/migrate_resource_modules.sql` to add the maintenance and usage tables without deleting existing data.
+   - Example CLI for a new database:
      ```bash
-     mysql -u your_username -p lab_booking < database.sql
+     mysql -u your_username -p < src/config/database.sql
      ```
 
 3. **Configure Connection**:
-   - Open `db_config.php`.
+   - Open `src/config/db_config.php`. The repository configuration uses MySQL port 3307; change it if your local MySQL uses another port.
    - Update the database credentials to match your environment:
      ```php
      $host = 'localhost';
@@ -69,6 +71,8 @@ A comprehensive web-based platform designed for educational institutions to mana
    - Access via `http://localhost/PHP project/` (or your specific path).
 
 ## 🔑 Default Credentials
+
+The seed account is intended for initial setup. If its password does not work, reset it using PHP password_hash and update the database; do not rely on the sample credentials in production.
 
 - **Admin Account**:
   - Username: `admin`
