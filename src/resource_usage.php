@@ -171,6 +171,8 @@ body{margin:0;background:#f3f7f8;color:#263b40;font-family:Arial,sans-serif}
 .overlay{display:none}
 @media(max-width:991px){.sidebar{transform:translateX(-100%)}.sidebar.show{transform:translateX(0)}.main{margin-left:0;padding:0 18px 22px}.mobile-toggle{display:inline-block}.overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:999}}
 .page-heading{display:flex;align-items:center;gap:15px;margin:0 0 24px;padding:20px 0 0}
+.sidebar{overflow-y:auto;box-sizing:border-box}
+body{margin:0}
 </style>
 </head>
 <body>
