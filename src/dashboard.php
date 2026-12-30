@@ -490,6 +490,12 @@ body {
     <a href="booking_calendar.php" class="side-link"><i class="bi bi-calendar3"></i> Booking Calendar</a>
     <a href="notifications.php" class="side-link"><i class="bi bi-bell"></i> Notifications</a>
 
+    <a href="complaints.php" class="side-link"><i class="bi bi-chat-left-text"></i> Feedback &amp; Complaints</a>
+    <a href="fines.php" class="side-link"><i class="bi bi-receipt"></i> Resource Fines</a>
+    <?php if ($role === 'admin'): ?>
+    <a href="resource_qr.php" class="side-link"><i class="bi bi-qr-code"></i> QR Labels</a>
+    <a href="analytics.php" class="side-link"><i class="bi bi-graph-up"></i> Advanced Analytics</a>
+    <?php endif; ?>
     <div class="menu-label mt-3">ACCOUNT</div>
 
     <a href="profile.php" class="side-link">
